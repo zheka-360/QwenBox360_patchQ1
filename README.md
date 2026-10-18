@@ -110,6 +110,15 @@ src/
 - [font8x8](https://github.com/dhepper/font8x8) — public-domain bitmap font used for the HDMI display
 - Built with [Claude Code](https://claude.com/claude-code), directed by [j0hann3sk](https://github.com/j0hann3sk)
 
+## Trademarks
+
+"Xbox" and "Xbox 360" are trademarks of Microsoft Corporation. "Qwen" is a trademark of Alibaba Cloud. "Gemma" is a
+trademark of Google LLC. This is an independent, unofficial hobby project — it is not affiliated with, endorsed by,
+or sponsored by Microsoft, Alibaba, or Google, and running it requires a console already modified by the owner
+(jailbreak/RGH) outside of any official channel. All product names, logos, and brands are property of their
+respective owners and are used here only to describe compatibility.
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). The code is MIT-licensed; the trademark notice above still applies regardless, since
+a license to the code isn't a license to anyone's trademarks.

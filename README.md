@@ -30,10 +30,18 @@ Don't want to build it yourself? There's a prebuilt `.xex`:
 
 ## Screenshots
 
-<p align="center">
-  <img src="docs/screenshot-web-ui.png" alt="Web UI" width="420">
-  <img src="docs/screenshot-hdmi.png" alt="HDMI status screen" width="420">
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshot-web-ui.png" alt="Web UI" width="420"><br>
+      <sub><b>Web UI</b> — prompt, streamed reply, live stats, Stop button</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshot-hdmi.png" alt="HDMI status screen" width="420"><br>
+      <sub><b>HDMI status screen</b> — version, URL, log tail, model output</sub>
+    </td>
+  </tr>
+</table>
 
 ## What it does
 

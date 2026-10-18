@@ -14,10 +14,19 @@ Expect roughly 1–1.5 tokens/second on Qwen3 0.6B on real Xenon hardware. This 
 production inference server — the point was seeing how far a 2005-era triple-core PowerPC CPU with no GPU compute
 support can be pushed on a modern small language model.
 
-## Quick start
+## How to use
 
-Don't want to build it yourself? Grab a prebuilt `.xex` from the [Releases](../../releases) page, download the
-matching model (direct links in [MODELS.md](MODELS.md)), put both on the console, and launch the `.xex`.
+Don't want to build it yourself? There's a prebuilt `.xex`:
+
+1. Download `qwen_server.xex` from the [Releases](../../releases) page.
+2. Download the Qwen3 model — direct link in [MODELS.md](MODELS.md).
+3. Copy both onto the console's internal drive (a USB stick or FTP both work; an internal **SSD is recommended**
+   over an HDD for load times). The model file needs to sit where `src/server_main_qwen3.c`'s `model_path` expects
+   it — `game:\qwen3-0.6b-q4_0.gguf` by default, next to the `.xex`.
+4. Launch `qwen_server.xex` through your usual homebrew launcher (remember `sockpatch`, see Known limitations
+   below, or the web UI won't be reachable).
+5. Read the IP address and port straight off the HDMI screen, type `http://<that IP>:<that port>` into a browser
+   on the same network, and have fun.
 
 ## Screenshots
 

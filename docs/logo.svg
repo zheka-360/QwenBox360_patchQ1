@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 220" role="img" aria-labelledby="title desc">
+  <title id="title">QwenBox360 hybrid logo</title>
+  <desc id="desc">A green and chrome terminal emblem with a late-2000s console-style QwenBox360 wordmark.</desc>
+  <defs>
+    <linearGradient id="ringRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7a67"/>
+      <stop offset=".42" stop-color="#e3261b"/>
+      <stop offset="1" stop-color="#8e0804"/>
+    </linearGradient>
+    <linearGradient id="ringChrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".34" stop-color="#9da3a6"/>
+      <stop offset=".52" stop-color="#f5f6f6"/>
+      <stop offset="1" stop-color="#5d6366"/>
+    </linearGradient>
+    <linearGradient id="wordChrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#25292b"/>
+      <stop offset=".5" stop-color="#5f6669"/>
+      <stop offset="1" stop-color="#202426"/>
+    </linearGradient>
+    <filter id="softShadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity=".28"/>
+    </filter>
+    <filter id="redGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Four-part console power ring. Three illuminated quadrants reference the RROD. -->
+  <g transform="translate(22 22)" filter="url(#softShadow)">
+    <circle cx="88" cy="88" r="80" fill="url(#ringChrome)"/>
+    <circle cx="88" cy="88" r="69" fill="#25292b" stroke="#73797c" stroke-width="3"/>
+
+    <!-- Unlit upper-right quadrant -->
+    <path d="M98 20a69 69 0 0 1 58 58" fill="none" stroke="#3e4447" stroke-width="13" stroke-linecap="butt"/>
+    <path d="M100 23a66 66 0 0 1 53 53" fill="none" stroke="#767d80" stroke-width="2" opacity=".55"/>
+
+    <!-- Three red error quadrants: upper-left, lower-left and lower-right -->
+    <g fill="none" stroke="url(#ringRed)" stroke-width="13" stroke-linecap="butt" filter="url(#redGlow)">
+      <path d="M78 20a69 69 0 0 0-58 58"/>
+      <path d="M20 98a69 69 0 0 0 58 58"/>
+      <path d="M98 156a69 69 0 0 0 58-58"/>
+    </g>
+    <g fill="none" stroke="#ffb0a5" stroke-width="2" opacity=".65">
+      <path d="M76 24a65 65 0 0 0-52 52"/>
+      <path d="M24 100a65 65 0 0 0 52 52"/>
+      <path d="M100 152a65 65 0 0 0 52-52"/>
+    </g>
+
+    <circle cx="88" cy="88" r="45" fill="#151718" stroke="#eff1f1" stroke-width="3"/>
+    <circle cx="88" cy="88" r="39" fill="none" stroke="#454b4e" stroke-width="2"/>
+    <path d="M57 62l27 25-27 25M93 114h27" fill="none" stroke="#f1f3f3" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M54 53c18-14 51-18 74-5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".18"/>
+  </g>
+
+  <!-- Wide, clean wordmark modeled on late-2000s console branding. -->
+  <g font-family="Trebuchet MS, Segoe UI, Arial, sans-serif">
+    <text x="230" y="116" fill="url(#wordChrome)" font-size="78" font-weight="600" letter-spacing="-5">
+      QwenBox<tspan dx="8" fill="#69a914" font-weight="700">360</tspan>
+    </text>
+    <path d="M236 138h620" stroke="#c4c7c8" stroke-width="2"/>
+    <path d="M236 138h177" stroke="#78b820" stroke-width="4"/>
+    <text x="237" y="168" fill="#73797c" font-size="18" font-weight="700" letter-spacing="5">
+      QWEN3 0.6B · NATIVE XBOX 360 INFERENCE
+    </text>
+  </g>
+</svg>

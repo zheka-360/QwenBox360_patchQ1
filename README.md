@@ -1,19 +1,25 @@
-# QwenBox360
+<p align="center"><img src="docs/logo.svg" alt="QwenBox360" width="460"></p>
 
 A from-scratch LLM inference engine that runs **natively on an Xbox 360** (jailbroken/RGH), with a web UI and a
 live status screen over HDMI. No llama.cpp, no ggml, no emulation layer — a hand-written GGUF parser, PowerPC/VMX128
 matmul and attention kernels, a GPT-2-style BPE tokenizer, and an HTTP server, all built against the
 [xsdk](https://github.com/xenosworks/xsdk) homebrew SDK.
 
-Two models are supported:
-
-- **Gemma 3 270M IT** (Q8_0 GGUF) — `xlm_server.xex`
-- **Qwen3 0.6B** (Q4_0 GGUF) — `qwen_server.xex`, the actively maintained one, with a chat-formatted prompt
-  (ChatML + the "no-think" trick to skip Qwen3's reasoning phase) and a Stop button
+The main event is **Qwen3 0.6B** (Q4_0 GGUF) — `qwen_server.xex`, chat-formatted (ChatML + the "no-think" trick to
+skip Qwen3's reasoning phase), with a Stop button to cut a reply short. There's also an earlier, less actively
+maintained build for **Gemma 3 270M IT** (Q8_0 GGUF) — `xlm_server.xex` — kept around mostly as a reference; Qwen3
+is where the current work is.
 
 Expect roughly 1–1.5 tokens/second on Qwen3 0.6B on real Xenon hardware. This is a curiosity project, not a
 production inference server — the point was seeing how far a 2005-era triple-core PowerPC CPU with no GPU compute
 support can be pushed on a modern small language model.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshot-web-ui.png" alt="Web UI" width="420">
+  <img src="docs/screenshot-hdmi.png" alt="HDMI status screen" width="420">
+</p>
 
 ## What it does
 
@@ -26,6 +32,20 @@ support can be pushed on a modern small language model.
   xsdk's Guide-cooperative `present.h` API so the Xbox Guide button still works while it's running
 - Exposes an in-memory log over HTTP (`GET /log`) so you don't have to pull the title off the console and FTP a log
   file to see what it's doing
+
+## Known limitations
+
+- **RAM.** The Xbox 360 gives a title roughly 466–474 MB of usable memory, most of which goes to the model's
+  weights and the KV cache. That's why context is capped (256 tokens for Qwen3, fp16 KV cache) and replies top out
+  around 200 generated tokens — there just isn't room for more without dropping something else (a smaller/more
+  quantized model, a shorter context, or swapping weights in and out, which was considered and ruled out as too
+  slow to be worth it on this hardware).
+- **No GPU compute.** Everything here runs on the CPU; the Xenos GPU is never touched for inference. In principle
+  some of the matmul work could be offloaded to it for more speed, but that's a much bigger undertaking (the GPU's
+  compute path isn't exposed anywhere near as directly as the CPU's VMX128 units are) and hasn't been attempted.
+- **Networking needs `sockpatch` enabled.** This title needs outbound/LAN socket access (`NetDll_setsockopt`'s
+  "mark insecure" option) to serve the web UI at all. If you're using DashLaunch, make sure **`sockpatch`** is
+  turned on in your `launch.ini` / DashLaunch config, or the server simply won't be reachable on the network.
 
 ## Building
 
@@ -55,12 +75,12 @@ build exercises the same math, just without the SIMD path.
 
 Bring your own GGUF files (not included in this repo — they're hundreds of MB each):
 
-- Gemma 3 270M IT, quantized to Q8_0
-- Qwen3 0.6B, quantized to Q4_0
+- **Qwen3 0.6B**, quantized to Q4_0 (the one actively used/maintained here)
+- Gemma 3 270M IT, quantized to Q8_0 (the earlier, less maintained build)
 
 Convert with `llama.cpp`'s `convert_hf_to_gguf.py` + `llama-quantize`, or grab a pre-quantized GGUF. Place the file
-at `game:\gemma-3-270m-Q8_0.gguf` / `game:\qwen3-0.6b-q4_0.gguf` on the console (see `model_path` in
-`src/server_main.c` / `src/server_main_qwen3.c` if you want a different filename), or under `/root/models/` for the
+at `game:\qwen3-0.6b-q4_0.gguf` / `game:\gemma-3-270m-Q8_0.gguf` on the console (see `model_path` in
+`src/server_main_qwen3.c` / `src/server_main.c` if you want a different filename), or under `/root/models/` for the
 native build.
 
 ## Project layout
@@ -69,17 +89,17 @@ native build.
 src/
   gguf.c/.h              GGUF parser (byte-swapped for big-endian PowerPC)
   ops.c/.h                Core math: matmul, RMSNorm, RoPE, softmax, VMX128 kernels + scalar fallback
-  model.c/.h, infer.c/.h              Gemma 3 model + forward pass
   model_qwen3.c/.h, infer_qwen3.c/.h  Qwen3 model + forward pass
-  tokenizer.c/.h          Gemma's SentencePiece-style tokenizer
   tokenizer_bpe.c/.h      Qwen3's GPT-2-style byte-level BPE tokenizer
+  model.c/.h, infer.c/.h              Gemma 3 model + forward pass
+  tokenizer.c/.h          Gemma's SentencePiece-style tokenizer
   sample.c/.h             Temperature/top-k/repetition-penalty sampling
   threadpool.c/.h         Thread pool pinned across the Xenon's hardware threads
   http.c/.h               Minimal HTTP/1.1 server
   applog.c/.h             In-memory log, exposed over HTTP
   console_display.c/.h    HDMI text display (xsdk present.h + an 8x8 bitmap font)
-  server_main.c / server_main_qwen3.c   Web server + glue, one per model
-  main_test.c / main_test_qwen3.c       CLI test drivers (console and native)
+  server_main_qwen3.c / server_main.c   Web server + glue, one per model
+  main_test_qwen3.c / main_test.c       CLI test drivers (console and native)
   font8x8.h               Public-domain 8x8 bitmap font (github.com/dhepper/font8x8)
 ```
 

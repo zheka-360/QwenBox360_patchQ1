@@ -14,6 +14,11 @@ Expect roughly 1–1.5 tokens/second on Qwen3 0.6B on real Xenon hardware. This 
 production inference server — the point was seeing how far a 2005-era triple-core PowerPC CPU with no GPU compute
 support can be pushed on a modern small language model.
 
+## Quick start
+
+Don't want to build it yourself? Grab a prebuilt `.xex` from the [Releases](../../releases) page, download the
+matching model (direct links in [MODELS.md](MODELS.md)), put both on the console, and launch the `.xex`.
+
 ## Screenshots
 
 <p align="center">
@@ -73,15 +78,11 @@ build exercises the same math, just without the SIMD path.
 
 ## Models
 
-Bring your own GGUF files (not included in this repo — they're hundreds of MB each):
-
-- **Qwen3 0.6B**, quantized to Q4_0 (the one actively used/maintained here)
-- Gemma 3 270M IT, quantized to Q8_0 (the earlier, less maintained build)
-
-Convert with `llama.cpp`'s `convert_hf_to_gguf.py` + `llama-quantize`, or grab a pre-quantized GGUF. Place the file
-at `game:\qwen3-0.6b-q4_0.gguf` / `game:\gemma-3-270m-Q8_0.gguf` on the console (see `model_path` in
-`src/server_main_qwen3.c` / `src/server_main.c` if you want a different filename), or under `/root/models/` for the
-native build.
+Bring your own GGUF files (not included in this repo — they're hundreds of MB each). Direct download links for the
+exact quantizations this code expects are in **[MODELS.md](MODELS.md)**: Qwen3 0.6B Q4_0 (the main one) and
+Gemma 3 270M IT Q8_0 (the earlier build). Place the file at `game:\qwen3-0.6b-q4_0.gguf` /
+`game:\gemma-3-270m-Q8_0.gguf` on the console (see `model_path` in `src/server_main_qwen3.c` / `src/server_main.c`
+if you want a different filename), or under `/root/models/` for the native build.
 
 ## Project layout
 

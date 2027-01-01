@@ -183,6 +183,8 @@ static void capture_kv(reader *r, const char *key, uint32_t vtype, gguf_model *o
 #define Q4_0_BLOCK_BYTES 18
 #define Q1_0_BLOCK_ELEMS 128
 #define Q1_0_BLOCK_BYTES 18
+#define Q2_0_BLOCK_ELEMS 32
+#define Q2_0_BLOCK_BYTES 10
 
 static uint64_t tensor_n_bytes(const gguf_tensor *t) {
     if (t->type == GGUF_TYPE_F32) return t->n_elements * 4;
@@ -198,14 +200,13 @@ static uint64_t tensor_n_bytes(const gguf_tensor *t) {
         uint64_t n_blocks = t->n_elements / Q1_0_BLOCK_ELEMS;
         return n_blocks * Q1_0_BLOCK_BYTES;
     }
+    if (t->type == GGUF_TYPE_Q2_0) {
+        uint64_t n_blocks = t->n_elements / Q2_0_BLOCK_ELEMS;
+        return n_blocks * Q2_0_BLOCK_BYTES;
+    }
     return 0;
 }
 
-/* Reads one tensor's raw bytes and applies the byte swaps its block layout needs. */
-static int load_tensor_data(reader *r, gguf_tensor *t) {
-    uint64_t n_bytes = t->n_bytes;
-    uint8_t *buf = (uint8_t *)malloc((size_t)n_bytes);
-    if (!buf) { r->error = 1; return -1; }
     rd_raw(r, buf, (size_t)n_bytes);
     if (r->error) { free(buf); return -1; }
 
@@ -233,7 +234,17 @@ static int load_tensor_data(reader *r, gguf_tensor *t) {
             scale = bswap16(scale);
             memcpy(block, &scale, 2);
         }
+    } else if (t->type == GGUF_TYPE_Q2_0) {
+        uint64_t n_blocks = n_bytes / Q2_0_BLOCK_BYTES;
+        for (uint64_t b = 0; b < n_blocks; b++) {
+            uint8_t *block = buf + b * Q2_0_BLOCK_BYTES;
+            uint16_t scale;
+            memcpy(&scale, block, 2);
+            scale = bswap16(scale);
+            memcpy(block, &scale, 2);
+        }
     }
+
 #endif
 
     t->data = buf;

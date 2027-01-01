@@ -30,6 +30,7 @@ int qwen3_from_gguf(qwen3_model *m, gguf_model *gg) {
 
     const gguf_tensor *te = gguf_find_tensor(&m->gguf, "token_embd.weight");
     m->is_q1 = (te && te->type == GGUF_TYPE_Q1_0) ? 1 : 0;
+    m->is_q2 = (te && te->type == GGUF_TYPE_Q2_0) ? 1 : 0;
     m->token_embd = te ? te->data : NULL;
     m->output_norm = (const float *)find(&m->gguf, "output_norm.weight");
     if (!m->token_embd || !m->output_norm) {

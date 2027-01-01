@@ -36,6 +36,7 @@ typedef struct {
 
     const void  *token_embd;  /* Q4_0 or Q1_0 (n_embd -> n_vocab), also the tied lm_head */
     int is_q1;
+    int is_q2;
     const float *output_norm;
     qwen3_layer layers[Q3_MAX_LAYERS];
 

@@ -43,7 +43,12 @@ static int build_chat_prompt(const gguf_model *g, const char *user_text, int32_t
 
 int main(int argc, char **argv) {
 #ifdef XLM_CONSOLE
-    const char *model_path = "game:\\qwen3-0.6b-q4_0.gguf";
+    const char *model_path = "game:\\bonsai-1.7b-q1_0.gguf";
+    {
+        FILE *probe = fopen(model_path, "rb");
+        if (probe) fclose(probe);
+        else model_path = "game:\\qwen3-0.6b-q4_0.gguf";
+    }
     const char *prompt = "What is the capital of Austria?";
     int n_new = 20;
 #else
@@ -94,7 +99,7 @@ int main(int argc, char **argv) {
     int n_recent = 0;
     for (int step = 0; step < n_new && pos < Q3_MAX_CTX; step++, pos++) {
         int32_t next = sample_token(logits, m.n_vocab, m.gguf.token_types, m.gguf.eos_token_id,
-                                     recent, n_recent, 0.8f, 1.3f, 40);
+                                     recent, n_recent, m.is_q1 ? 0.7f : 0.8f, m.is_q1 ? 1.25f : 1.3f, m.is_q1 ? 20 : 40);
         if (n_recent < 256) recent[n_recent++] = next;
         else { memmove(recent, recent + 1, sizeof(int32_t) * 255); recent[255] = next; }
         char piece[64];

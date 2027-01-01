@@ -308,6 +308,102 @@ void matmul_q4_0_mt(float *y, const void *w_q4_0, const float *x, int n_in, int 
     threadpool_parallel_for(n_out, q4_0_row_fn, &ctx);
 }
 
+static float g_q1_lut[256][8] __attribute__((aligned(16)));
+static int g_q1_lut_inited = 0;
+
+static void ensure_q1_lut(void) {
+    if (g_q1_lut_inited) return;
+    for (int b = 0; b < 256; b++) {
+        for (int k = 0; k < 8; k++) {
+            g_q1_lut[b][k] = ((b >> k) & 1) ? 1.0f : -1.0f;
+        }
+    }
+    g_q1_lut_inited = 1;
+}
+
+#ifdef XLM_CONSOLE
+static void matmul_q1_0_rows_simd(float *y, const void *w_q1_0, const float *x, int n_in,
+                                  int row_begin, int row_end) {
+    const uint8_t *base = (const uint8_t *)w_q1_0;
+    int n_blocks = n_in / 128;
+    size_t row_bytes = (size_t)n_blocks * 18;
+    for (int o = row_begin; o < row_end; o++) {
+        const uint8_t *row = base + (size_t)o * row_bytes;
+        float sum = 0.0f;
+        for (int b = 0; b < n_blocks; b++) {
+            const uint8_t *block = row + (size_t)b * 18;
+            uint16_t scale_raw;
+            memcpy(&scale_raw, block, 2);
+            float d = fp16_to_f32(scale_raw);
+            const uint8_t *qs = block + 2;
+            const float *xb = x + (size_t)b * 128;
+            vector float acc0 = vec_splats(0.0f);
+            vector float acc1 = vec_splats(0.0f);
+            for (int j = 0; j < 16; j++) {
+                const float *lut = g_q1_lut[qs[j]];
+                const float *xj = xb + j * 8;
+                vector float w0 = vec_ld(0, lut);
+                vector float w1 = vec_ld(16, lut);
+                vector float x0 = vec_ld(0, xj);
+                vector float x1 = vec_ld(16, xj);
+                acc0 = vec_madd(w0, x0, acc0);
+                acc1 = vec_madd(w1, x1, acc1);
+            }
+            sum += hsum4(vec_add(acc0, acc1)) * d;
+        }
+        y[o] = sum;
+    }
+}
+#endif
+
+static void matmul_q1_0_rows(float *y, const void *w_q1_0, const float *x, int n_in,
+                             int row_begin, int row_end) {
+    ensure_q1_lut();
+#ifdef XLM_CONSOLE
+    matmul_q1_0_rows_simd(y, w_q1_0, x, n_in, row_begin, row_end);
+    return;
+#endif
+    const uint8_t *base = (const uint8_t *)w_q1_0;
+    int n_blocks = n_in / 128;
+    size_t row_bytes = (size_t)n_blocks * 18;
+    for (int o = row_begin; o < row_end; o++) {
+        const uint8_t *row = base + (size_t)o * row_bytes;
+        float sum = 0.0f;
+        for (int b = 0; b < n_blocks; b++) {
+            const uint8_t *block = row + (size_t)b * 18;
+            uint16_t scale_raw;
+            memcpy(&scale_raw, block, 2);
+            float d = fp16_to_f32(scale_raw);
+            const uint8_t *qs = block + 2;
+            const float *xb = x + (size_t)b * 128;
+            float bsum = 0.0f;
+            for (int j = 0; j < 16; j++) {
+                const float *lut = g_q1_lut[qs[j]];
+                const float *xj = xb + j * 8;
+                bsum += lut[0]*xj[0] + lut[1]*xj[1] + lut[2]*xj[2] + lut[3]*xj[3]
+                      + lut[4]*xj[4] + lut[5]*xj[5] + lut[6]*xj[6] + lut[7]*xj[7];
+            }
+            sum += bsum * d;
+        }
+        y[o] = sum;
+    }
+}
+
+void matmul_q1_0(float *y, const void *w_q1_0, const float *x, int n_in, int n_out) {
+    matmul_q1_0_rows(y, w_q1_0, x, n_in, 0, n_out);
+}
+
+static void q1_0_row_fn(void *ctx_, int begin, int end) {
+    q4_0_ctx *c = (q4_0_ctx *)ctx_;
+    matmul_q1_0_rows(c->y, c->w, c->x, c->n_in, begin, end);
+}
+
+void matmul_q1_0_mt(float *y, const void *w_q1_0, const float *x, int n_in, int n_out) {
+    ensure_q1_lut();
+    q4_0_ctx ctx = { y, w_q1_0, x, n_in };
+    threadpool_parallel_for(n_out, q1_0_row_fn, &ctx);
+}
+
 static void matmul_f32_rows(float *y, const float *w, const float *x, int n_in,
                              int row_begin, int row_end) {
     for (int o = row_begin; o < row_end; o++) {

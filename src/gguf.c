@@ -181,6 +181,8 @@ static void capture_kv(reader *r, const char *key, uint32_t vtype, gguf_model *o
  * dequantize_row_q4_0). */
 #define Q4_0_BLOCK_ELEMS 32
 #define Q4_0_BLOCK_BYTES 18
+#define Q1_0_BLOCK_ELEMS 128
+#define Q1_0_BLOCK_BYTES 18
 
 static uint64_t tensor_n_bytes(const gguf_tensor *t) {
     if (t->type == GGUF_TYPE_F32) return t->n_elements * 4;
@@ -191,6 +193,10 @@ static uint64_t tensor_n_bytes(const gguf_tensor *t) {
     if (t->type == GGUF_TYPE_Q4_0) {
         uint64_t n_blocks = t->n_elements / Q4_0_BLOCK_ELEMS;
         return n_blocks * Q4_0_BLOCK_BYTES;
+    }
+    if (t->type == GGUF_TYPE_Q1_0) {
+        uint64_t n_blocks = t->n_elements / Q1_0_BLOCK_ELEMS;
+        return n_blocks * Q1_0_BLOCK_BYTES;
     }
     return 0;
 }
@@ -218,15 +224,14 @@ static int load_tensor_data(reader *r, gguf_tensor *t) {
             memcpy(block, &scale, 2);
             /* the 32 int8 values after the scale need no byte-order fix */
         }
-    } else if (t->type == GGUF_TYPE_Q4_0) {
-        uint64_t n_blocks = n_bytes / Q4_0_BLOCK_BYTES;
+    } else if (t->type == GGUF_TYPE_Q4_0 || t->type == GGUF_TYPE_Q1_0) {
+        uint64_t n_blocks = n_bytes / 18;
         for (uint64_t b = 0; b < n_blocks; b++) {
-            uint8_t *block = buf + b * Q4_0_BLOCK_BYTES;
+            uint8_t *block = buf + b * 18;
             uint16_t scale;
             memcpy(&scale, block, 2);
             scale = bswap16(scale);
             memcpy(block, &scale, 2);
-            /* the 16 bytes of packed nibbles after the scale need no fix */
         }
     }
 #endif

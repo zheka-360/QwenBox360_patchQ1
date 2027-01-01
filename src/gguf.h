@@ -16,6 +16,7 @@ typedef enum {
     GGUF_TYPE_F32 = 0,
     GGUF_TYPE_Q4_0 = 2,
     GGUF_TYPE_Q8_0 = 8,
+    GGUF_TYPE_Q1_0 = 41,
 } gguf_tensor_type;
 
 typedef struct {

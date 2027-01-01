@@ -10,7 +10,7 @@ HOST_CC ?= gcc
 BUILD := build
 
 CFLAGS := -mcpu=cell -fno-pic -std=gnu17 -O2 -g -Wall -Wextra -Isrc -I$(XSDK_DIR)/include -DXLM_CONSOLE
-HOST_CFLAGS := -std=gnu17 -O2 -g -Wall -Wextra -Isrc
+HOST_CFLAGS := -std=gnu17 -O3 -march=native -ffast-math -g -Wall -Wextra -Isrc
 LDFLAGS := -static -nostdlib -T $(XSDK_DIR)/src/xsdk.ld
 LIBS := -Wl,--start-group $(XSDK_DIR)/build/libxsdk.a -lstdc++ -lc -lm -lgcc -Wl,--end-group
 

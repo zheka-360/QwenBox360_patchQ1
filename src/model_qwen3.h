@@ -34,7 +34,8 @@ typedef struct {
     float rope_freq_base;
     float attn_scale; /* 1/sqrt(n_embd_head) */
 
-    const void  *token_embd;  /* Q4_0 (n_embd -> n_vocab), also the tied lm_head */
+    const void  *token_embd;  /* Q4_0 or Q1_0 (n_embd -> n_vocab), also the tied lm_head */
+    int is_q1;
     const float *output_norm;
     qwen3_layer layers[Q3_MAX_LAYERS];
 

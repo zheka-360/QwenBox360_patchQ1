@@ -54,14 +54,20 @@ static char **g_merge_keys = NULL; /* owned copies of "A B" join strings */
 
 static void ensure_tables(const gguf_model *g) {
     if (g_cached_for == g) return;
-    ht_init(&g_vocab_ht, g->n_tokens);
-    for (uint32_t i = 0; i < g->n_tokens; i++) ht_put(&g_vocab_ht, g->token_strings[i], (int32_t)i);
-
-    ht_init(&g_merge_ht, g->n_merges);
-    g_merge_keys = (char **)malloc(sizeof(char *) * g->n_merges);
-    for (uint32_t i = 0; i < g->n_merges; i++) {
-        g_merge_keys[i] = g->merges[i]; /* already "A B" format */
-        ht_put(&g_merge_ht, g_merge_keys[i], (int32_t)i);
+    fprintf(stderr, "tok: n_tokens=%u n_merges=%u\n", g->n_tokens, g->n_merges);
+    ht_init(&g_vocab_ht, g->n_tokens ? g->n_tokens : 64);
+    if (g->token_strings) {
+        for (uint32_t i = 0; i < g->n_tokens; i++) {
+            if (g->token_strings[i]) ht_put(&g_vocab_ht, g->token_strings[i], (int32_t)i);
+        }
+    }
+    ht_init(&g_merge_ht, g->n_merges ? g->n_merges : 64);
+    if (g->merges && g->n_merges > 0) {
+        g_merge_keys = (char **)malloc(sizeof(char *) * g->n_merges);
+        for (uint32_t i = 0; i < g->n_merges; i++) {
+            g_merge_keys[i] = g->merges[i];
+            if (g_merge_keys[i]) ht_put(&g_merge_ht, g_merge_keys[i], (int32_t)i);
+        }
     }
     g_cached_for = g;
 }

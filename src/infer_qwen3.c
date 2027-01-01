@@ -139,9 +139,24 @@ void qwen3_forward(const qwen3_model *m, qwen3_kv_cache *c, int32_t token_id, in
     float *gate = g_scratch.gate, *up = g_scratch.up, *h_ffn = g_scratch.h_ffn;
     float *down = g_scratch.down, *scores = g_scratch.scores;
 
-    /* 1. embedding lookup: dequantize token_embd's Q4_0 row for token_id.
-     * No scaling (unlike Gemma3's sqrt(n_embd) embedding scale). */
-    {
+    if (m->is_q1) {
+        const uint8_t *base = (const uint8_t *)m->token_embd;
+        int n_blocks = n_embd / 128;
+        size_t row_bytes = (size_t)n_blocks * 18;
+        const uint8_t *row = base + (size_t)token_id * row_bytes;
+        for (int b = 0; b < n_blocks; b++) {
+            const uint8_t *block = row + (size_t)b * 18;
+            uint16_t scale_raw; memcpy(&scale_raw, block, 2);
+            float d = fp16_to_f32(scale_raw);
+            const uint8_t *qs = block + 2;
+            for (int j = 0; j < 16; j++) {
+                uint8_t byte = qs[j];
+                for (int k = 0; k < 8; k++) {
+                    x[b * 128 + j * 8 + k] = ((byte >> k) & 1) ? d : -d;
+                }
+            }
+        }
+    } else {
         const uint8_t *base = (const uint8_t *)m->token_embd;
         int n_blocks = n_embd / Q4_0_BLOCK_ELEMS;
         size_t row_bytes = (size_t)n_blocks * Q4_0_BLOCK_BYTES;
@@ -165,9 +180,9 @@ void qwen3_forward(const qwen3_model *m, qwen3_kv_cache *c, int32_t token_id, in
 
         rmsnorm(normed, x, l->attn_norm, n_embd, m->rms_norm_eps);
 
-        matmul_q4_0_mt(Q, l->attn_q, normed, n_embd, qdim);
-        matmul_q4_0_mt(K, l->attn_k, normed, n_embd, kvdim);
-        matmul_q4_0_mt(V, l->attn_v, normed, n_embd, kvdim);
+        (m->is_q1 ? matmul_q1_0_mt : matmul_q4_0_mt)(Q, l->attn_q, normed, n_embd, qdim);
+        (m->is_q1 ? matmul_q1_0_mt : matmul_q4_0_mt)(K, l->attn_k, normed, n_embd, kvdim);
+        (m->is_q1 ? matmul_q1_0_mt : matmul_q4_0_mt)(V, l->attn_v, normed, n_embd, kvdim);
 
         for (int h = 0; h < n_head; h++) {
             float *qh = Q + (size_t)h * dh;
@@ -199,18 +214,18 @@ void qwen3_forward(const qwen3_model *m, qwen3_kv_cache *c, int32_t token_id, in
             attn_head_fn(&actx, 0, n_head);
         }
 
-        matmul_q4_0_mt(attn_proj, l->attn_output, attn_concat, qdim, n_embd);
+        (m->is_q1 ? matmul_q1_0_mt : matmul_q4_0_mt)(attn_proj, l->attn_output, attn_concat, qdim, n_embd);
         elemwise_add(x, x, attn_proj, n_embd); /* plain residual, no post-attn norm */
 
         rmsnorm(normed2, x, l->ffn_norm, n_embd, m->rms_norm_eps);
-        matmul_q4_0_mt(gate, l->ffn_gate, normed2, n_embd, n_ff);
-        matmul_q4_0_mt(up, l->ffn_up, normed2, n_embd, n_ff);
+        (m->is_q1 ? matmul_q1_0_mt : matmul_q4_0_mt)(gate, l->ffn_gate, normed2, n_embd, n_ff);
+        (m->is_q1 ? matmul_q1_0_mt : matmul_q4_0_mt)(up, l->ffn_up, normed2, n_embd, n_ff);
         silu(gate, gate, n_ff);
         elemwise_mul(h_ffn, gate, up, n_ff);
-        matmul_q4_0_mt(down, l->ffn_down, h_ffn, n_ff, n_embd);
+        (m->is_q1 ? matmul_q1_0_mt : matmul_q4_0_mt)(down, l->ffn_down, h_ffn, n_ff, n_embd);
         elemwise_add(x, x, down, n_embd); /* plain residual, no post-ffn norm */
     }
 
     rmsnorm(x, x, m->output_norm, n_embd, m->rms_norm_eps);
-    matmul_q4_0_mt(logits, m->token_embd, x, n_embd, m->n_vocab);
+    (m->is_q1 ? matmul_q1_0_mt : matmul_q4_0_mt)(logits, m->token_embd, x, n_embd, m->n_vocab);
 }

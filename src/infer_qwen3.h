@@ -11,7 +11,7 @@
  * the per-position cost, so 256 positions here costs precisely what 128
  * did at float32 (28 MB either way) -- the same memory footprint as
  * before, just spent on 2x the context instead. */
-#define Q3_MAX_CTX 256
+#define Q3_MAX_CTX 512
 
 typedef struct {
     uint16_t *k; /* fp16; n_layer * Q3_MAX_CTX * (n_head_kv * n_embd_head) */

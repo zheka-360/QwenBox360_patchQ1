@@ -169,7 +169,8 @@ static void *console_thread_main(void *arg) {
     if (console_display_init() != 0) return NULL;
 
     char version_line[112];
-    snprintf(version_line, sizeof(version_line), "Qwen3 0.6B Q4_0 | xsdk, GCC %s | built %s %s",
+	snprintf(version_line, sizeof(version_line), "Bonsai 1.7B Q1_0 (1-bit) | xsdk, GCC %s | built %s %s",
+
               __VERSION__, __DATE__, __TIME__);
 
     char log_tail[2048];
@@ -314,7 +315,7 @@ static const char PAGE[] =
 "<path d='M236 138h620' stroke='#c4c7c8' stroke-width='2'/>"
 "<path d='M236 138h177' stroke='#78b820' stroke-width='4'/>"
 "<text x='237' y='168' fill='#73797c' font-size='18' font-weight='700' letter-spacing='5'>"
-"QWEN3 0.6B \xc2\xb7 NATIVE XBOX 360 INFERENCE"
+"BONSAI 1.7B (1-BIT Q1_0) \xc2\xb7 NATIVE XBOX 360 INFERENCE"
 "</text>"
 "</g>"
 "</svg>"
@@ -333,10 +334,11 @@ static const char PAGE[] =
 "<p><a href=/log target=_blank>full log</a></p>"
 "<pre id=minilog></pre>"
 "<footer>"
-"Qwen3 0.6B (Q4_0 GGUF) &middot; native inference, hand-written in C, no llama.cpp/ggml<br>"
-"Toolchain: xsdk (github.com/xenosworks/xsdk), GCC " __VERSION__ ", target powerpc-xsdk-elf (Xenon/VMX128)<br>"
+"Bonsai 1.7B (Q1_0 1-bit) / Qwen3 0.6B &middot; native inference, hand-written in C, no llama.cpp/ggml<br>"
+"Toolchain: xsdk (https://github.com), GCC " __VERSION__ ", target powerpc-xsdk-elf (Xenon/VMX128)<br>"
 "Built " __DATE__ " " __TIME__ "<br>"
-"Made with Claude &middot; Directed with love by j0hann3sk"
+"1-bit Q1_0 patch by zheka-360 &middot; Original directed by j0hann3sk"
+
 "</footer>"
 "<script>"
 "let poller=null;"

@@ -22,6 +22,8 @@ void matmul_q4_0(float *y, const void *w_q4_0, const float *x, int n_in, int n_o
 void matmul_q4_0_mt(float *y, const void *w_q4_0, const float *x, int n_in, int n_out);
 void matmul_q1_0(float *y, const void *w_q1_0, const float *x, int n_in, int n_out);
 void matmul_q1_0_mt(float *y, const void *w_q1_0, const float *x, int n_in, int n_out);
+void matmul_q2_0(float *y, const void *w_q2_0, const float *x, int n_in, int n_out);
+void matmul_q2_0_mt(float *y, const void *w_q2_0, const float *x, int n_in, int n_out);
 
 /* Same, but the weight matrix is already plain f32 (row-major, n_out rows of
  * n_in floats) -- used for the handful of tensors stored unquantized. */

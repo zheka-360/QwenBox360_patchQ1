@@ -1,0 +1,55 @@
+name: Build Xbox 360 XEX
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout QwenBox360_patchQ1
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex libgmp-dev libmpfr-dev libmpc-dev texinfo python3 git curl
+
+      - name: Clone xsdk
+        run: git clone --depth 1 "${{ github.server_url }}/xenosworks/xsdk.git" xsdk
+
+      - name: Build PowerPC toolchain & libxsdk
+        run: |
+          cd xsdk
+          bash tools/toolchain/build.sh
+          make -j$(nproc) build/libxsdk.a
+
+      - name: Build QwenBox360 XEX binaries
+        run: |
+          make -j$(nproc) XSDK_DIR=xsdk TOOLCHAIN=$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-
+
+      - name: Upload XEX artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: QwenBox360-1bit-XEX
+          path: |
+            build/*.xex
+            build/*.elf
+
+      - name: Publish Alpha Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1-alpha
+          name: "v0.1-alpha (1-bit Bonsai-1.7B support)"
+          prerelease: true
+          body: |
+            Первая альфа-сборка **QwenBox360_patchQ1** с поддержкой 1-битных моделей `Q1_0` (**Bonsai-1.7B**, 237 МБ).
+            - Скопируйте `qwen_server.xex` и `Bonsai-1.7B-Q1_0.gguf` (переименовав в `bonsai-1.7b-q1_0.gguf`) в одну папку на RGH/Freeboot Xbox 360.
+            - Запустите `qwen_server.xex` через Aurora / XexMenu и откройте веб-интерфейс консоли по адресу `http://<IP_приставки>:8080`.
+          files: |
+            build/*.xex

@@ -161,6 +161,7 @@ static void tail_lines(const char *buf, int max_lines, char *out, size_t out_cap
 }
 
 #define CONSOLE_UPDATE_MS 700
+static const char *g_active_model_name = "Bonsai 2B / 1.7B (Q1_0)";
 
 /* Redraws the HDMI text screen a few times a second with the version/build, the web UI's URL, the log's tail and
  * the current (or last) reply's tail -- the things asked for once we had a screen to put them on. */
@@ -168,10 +169,9 @@ static void *console_thread_main(void *arg) {
     (void)arg;
     if (console_display_init() != 0) return NULL;
 
-    char version_line[112];
-	snprintf(version_line, sizeof(version_line), "Bonsai 1.7B Q1_0 (1-bit) | xsdk, GCC %s | built %s %s",
-
-              __VERSION__, __DATE__, __TIME__);
+        char version_line[112];
+    snprintf(version_line, sizeof(version_line), "%s | xsdk, GCC %s | built %s %s",
+             g_active_model_name, __VERSION__, __DATE__, __TIME__);
 
     char log_tail[2048];
     char out_tail[2048];
@@ -315,7 +315,7 @@ static const char PAGE[] =
 "<path d='M236 138h620' stroke='#c4c7c8' stroke-width='2'/>"
 "<path d='M236 138h177' stroke='#78b820' stroke-width='4'/>"
 "<text x='237' y='168' fill='#73797c' font-size='18' font-weight='700' letter-spacing='5'>"
-"BONSAI 1.7B (1-BIT Q1_0) \xc2\xb7 NATIVE XBOX 360 INFERENCE"
+"BONSAI 2B / 1.7B (Q1_0 / Q2_0) \xc2\xb7 NATIVE XBOX 360 INFERENCE"
 "</text>"
 "</g>"
 "</svg>"
@@ -334,7 +334,7 @@ static const char PAGE[] =
 "<p><a href=/log target=_blank>full log</a></p>"
 "<pre id=minilog></pre>"
 "<footer>"
-"Bonsai 1.7B (Q1_0 1-bit) / Qwen3 0.6B &middot; native inference, hand-written in C, no llama.cpp/ggml<br>"
+"Bonsai 2B / 1.7B (Q1_0 / Q2_0) / Qwen3 0.6B &middot; native inference, hand-written in C, no llama.cpp/ggml<br>"
 "Toolchain: xsdk (https://github.com), GCC " __VERSION__ ", target powerpc-xsdk-elf (Xenon/VMX128)<br>"
 "Built " __DATE__ " " __TIME__ "<br>"
 "1-bit Q1_0 patch by zheka-360 &middot; Original directed by j0hann3sk"
@@ -503,15 +503,31 @@ static void handle_generate(qwen3_model *m, qwen3_kv_cache *cache, float *logits
 int main(void) {
     gguf_model gg;
 #ifdef XLM_CONSOLE
-    const char *model_path = "game:\\bonsai-1.7b-q1_0.gguf";
+    const char *model_path = "game:\\qwen3-0.6b-q4_0.gguf";
     {
-        FILE *probe = fopen(model_path, "rb");
-        if (probe) fclose(probe);
-        else model_path = "game:\\qwen3-0.6b-q4_0.gguf";
+        static const struct {
+            const char *path;
+            const char *label;
+        } candidates[] = {
+            { "game:\\bonsai-2b-q1_0.gguf",   "Bonsai 2B Q1_0 (1-bit)" },
+            { "game:\\bonsai-1.7b-q1_0.gguf", "Bonsai 1.7B Q1_0 (1-bit)" },
+            { "game:\\qwen3-0.6b-q4_0.gguf",  "Qwen3 0.6B Q4_0 (4-bit)" },
+        };
+        for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); i++) {
+            FILE *probe = fopen(candidates[i].path, "rb");
+            if (probe) {
+                fclose(probe);
+                model_path = candidates[i].path;
+                g_active_model_name = candidates[i].label;
+                break;
+            }
+        }
     }
 #else
     const char *model_path = "/root/models/qwen3-0.6b-ggmlorg-q4_0.gguf";
+    g_active_model_name = "Qwen3 0.6B Q4_0 (host)";
 #endif
+	
     applog_init();
     applog("loading %s ...\n", model_path);
     if (gguf_load(model_path, &gg) != 0) { fprintf(stderr, "load failed\n"); return 1; }

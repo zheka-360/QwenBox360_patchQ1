@@ -39,7 +39,7 @@ int qwen3_from_gguf(qwen3_model *m, gguf_model *gg) {
     }
 
         size_t row_bytes_embd = m->is_q1 ? ((size_t)(m->n_embd / 128) * 18)
-                          : m->is_q2 ? ((size_t)(m->n_embd / 32) * 10)
+                          : m->is_q2 ? ((size_t)(m->n_embd / 64) * 18)
                                      : ((size_t)(m->n_embd / 32) * 18);
     size_t qdim_rows  = (size_t)m->n_head * (size_t)m->n_embd_head;
     size_t kvdim_rows = (size_t)m->n_head_kv * (size_t)m->n_embd_head;

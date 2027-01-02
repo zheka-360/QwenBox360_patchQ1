@@ -167,7 +167,7 @@ void qwen3_forward(const qwen3_model *m, qwen3_kv_cache *c, int32_t token_id, in
             uint16_t scale_raw; memcpy(&scale_raw, block, 2);
             float d = fp16_to_f32(scale_raw);
             const uint8_t *qs = block + 2;
-            for (int j = 0; j < 8; j++) {
+            for (int j = 0; j < 16; j++) {
                 uint8_t byte = qs[j];
                 x[b * 64 + j * 4 + 0] = (float)((byte & 3) - 1) * d;
                 x[b * 64 + j * 4 + 1] = (float)(((byte >> 2) & 3) - 1) * d;

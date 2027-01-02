@@ -159,20 +159,20 @@ void qwen3_forward(const qwen3_model *m, qwen3_kv_cache *c, int32_t token_id, in
         
         } else if (m->is_q2) {
         const uint8_t *base = (const uint8_t *)m->token_embd;
-        int n_blocks = n_embd / 32;
-        size_t row_bytes = (size_t)n_blocks * 10;
+        int n_blocks = n_embd / 64;
+        size_t row_bytes = (size_t)n_blocks * 18;
         const uint8_t *row = base + (size_t)token_id * row_bytes;
         for (int b = 0; b < n_blocks; b++) {
-            const uint8_t *block = row + (size_t)b * 10;
+            const uint8_t *block = row + (size_t)b * 18;
             uint16_t scale_raw; memcpy(&scale_raw, block, 2);
             float d = fp16_to_f32(scale_raw);
             const uint8_t *qs = block + 2;
             for (int j = 0; j < 8; j++) {
                 uint8_t byte = qs[j];
-                x[b * 32 + j * 4 + 0] = (float)((byte & 3) - 2) * d;
-                x[b * 32 + j * 4 + 1] = (float)(((byte >> 2) & 3) - 2) * d;
-                x[b * 32 + j * 4 + 2] = (float)(((byte >> 4) & 3) - 2) * d;
-                x[b * 32 + j * 4 + 3] = (float)(((byte >> 6) & 3) - 2) * d;
+                x[b * 64 + j * 4 + 0] = (float)((byte & 3) - 1) * d;
+                x[b * 64 + j * 4 + 1] = (float)(((byte >> 2) & 3) - 1) * d;
+                x[b * 64 + j * 4 + 2] = (float)(((byte >> 4) & 3) - 1) * d;
+                x[b * 64 + j * 4 + 3] = (float)(((byte >> 6) & 3) - 1) * d;
             }
         }
     } else {

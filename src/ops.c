@@ -454,20 +454,20 @@ static void matmul_q2_0_rows(float *y, const void *w_q2_0, const float *x, int n
     return;
 #endif
     const uint8_t *base = (const uint8_t *)w_q2_0;
-    int n_blocks = n_in / 32;
-    size_t row_bytes = (size_t)n_blocks * 10;
+    int n_blocks = n_in / 64;
+    size_t row_bytes = (size_t)n_blocks * 18;
     for (int o = row_begin; o < row_end; o++) {
         const uint8_t *row = base + (size_t)o * row_bytes;
         float sum = 0.0f;
         for (int b = 0; b < n_blocks; b++) {
-            const uint8_t *block = row + (size_t)b * 10;
+            const uint8_t *block = row + (size_t)b * 18;
             uint16_t scale_raw;
             memcpy(&scale_raw, block, 2);
             float d = fp16_to_f32(scale_raw);
             const uint8_t *qs = block + 2;
-            const float *xb = x + (size_t)b * 32;
+            const float *xb = x + (size_t)b * 64;
             float bsum = 0.0f;
-            for (int j = 0; j < 8; j++) {
+            for (int j = 0; j < 16; j++) {
                 const float *lut = g_q2_lut[qs[j]];
                 const float *xj = xb + j * 4;
                 bsum += lut[0]*xj[0] + lut[1]*xj[1] + lut[2]*xj[2] + lut[3]*xj[3];

@@ -183,8 +183,8 @@ static void capture_kv(reader *r, const char *key, uint32_t vtype, gguf_model *o
 #define Q4_0_BLOCK_BYTES 18
 #define Q1_0_BLOCK_ELEMS 128
 #define Q1_0_BLOCK_BYTES 18
-#define Q2_0_BLOCK_ELEMS 32
-#define Q2_0_BLOCK_BYTES 10
+#define Q2_0_BLOCK_ELEMS 64
+#define Q2_0_BLOCK_BYTES 18
 
 static uint64_t tensor_n_bytes(const gguf_tensor *t) {
     if (t->type == GGUF_TYPE_F32) return t->n_elements * 4;

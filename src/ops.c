@@ -409,10 +409,10 @@ static int g_q2_lut_inited = 0;
 static void ensure_q2_lut(void) {
     if (g_q2_lut_inited) return;
     for (int b = 0; b < 256; b++) {
-        g_q2_lut[b][0] = (float)((b & 3) - 2);
-        g_q2_lut[b][1] = (float)(((b >> 2) & 3) - 2);
-        g_q2_lut[b][2] = (float)(((b >> 4) & 3) - 2);
-        g_q2_lut[b][3] = (float)(((b >> 6) & 3) - 2);
+        g_q2_lut[b][0] = (float)((b & 3) - 1);
+        g_q2_lut[b][1] = (float)(((b >> 2) & 3) - 1);
+        g_q2_lut[b][2] = (float)(((b >> 4) & 3) - 1);
+        g_q2_lut[b][3] = (float)(((b >> 6) & 3) - 1);
     }
     g_q2_lut_inited = 1;
 }
@@ -421,20 +421,20 @@ static void ensure_q2_lut(void) {
 static void matmul_q2_0_rows_simd(float *y, const void *w_q2_0, const float *x, int n_in,
                                   int row_begin, int row_end) {
     const uint8_t *base = (const uint8_t *)w_q2_0;
-    int n_blocks = n_in / 32;
-    size_t row_bytes = (size_t)n_blocks * 10;
+    int n_blocks = n_in / 64;
+    size_t row_bytes = (size_t)n_blocks * 18;
     for (int o = row_begin; o < row_end; o++) {
         const uint8_t *row = base + (size_t)o * row_bytes;
         float sum = 0.0f;
         for (int b = 0; b < n_blocks; b++) {
-            const uint8_t *block = row + (size_t)b * 10;
+            const uint8_t *block = row + (size_t)b * 18;
             uint16_t scale_raw;
             memcpy(&scale_raw, block, 2);
             float d = fp16_to_f32(scale_raw);
             const uint8_t *qs = block + 2;
-            const float *xb = x + (size_t)b * 32;
+            const float *xb = x + (size_t)b * 64;
             vector float acc = vec_splats(0.0f);
-            for (int j = 0; j < 8; j++) {
+            for (int j = 0; j < 16; j++) {
                 vector float wv = vec_ld(0, g_q2_lut[qs[j]]);
                 vector float xv = vec_ld(0, xb + j * 4);
                 acc = vec_madd(wv, xv, acc);

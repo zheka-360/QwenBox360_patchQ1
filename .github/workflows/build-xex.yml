@@ -40,29 +40,39 @@ jobs:
           cd xsdk
           bash tools/toolchain/build.sh
           make -j$(nproc) build/libxsdk.a
-
       - name: Build QwenBox360 XEX binaries
         run: |
           make -j$(nproc) XSDK_DIR=xsdk TOOLCHAIN=$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-
-
+        
       - name: Upload XEX artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: QwenBox360-XEX-v0.2-alpha
+          name: QwenBox360-XEX-v0.3-alpha
           path: |
             build/*.xex
             build/*.elf
 
-      - name: Publish Alpha Release v0.2-alpha
+      - name: Publish Alpha Release v0.3-alpha
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2-alpha
-          name: "v0.2-alpha (1-bit Q1_0 + 2-bit Q2_0 + VMX128)"
+          tag_name: v0.3-alpha
+          name: "v0.3-alpha (Bonsai 2B Auto-Detect + Cyrillic Font)"
           prerelease: true
           body: |
-            Вторая альфа-сборка **QwenBox360_patchQ1**:
-            - Добавлена поддержка **2-битной квантизации `Q2_0`** (`type = 10`) с таблицей знаков и **VMX128 SIMD** ускорением.
-            - Сохранена полная поддержка **1-битных моделей `Q1_0`** (**Bonsai-1.7B**, 237 МБ) и стандартных `Q4_0`.
-            - Контекст увеличен до **512 токенов**.
+            ### English
+            Third alpha release of **QwenBox360_patchQ1**:
+            - Added automatic detection for **2B models** (`game:\bonsai-2b-q1_0.gguf`) with cascading fallback to `bonsai-1.7b-q1_0.gguf` and `qwen3-0.6b-q4_0.gguf`.
+            - Added built-in **8×8 Cyrillic bitmap font** and **UTF-8 decoder** for native Russian text rendering on the Xbox 360 screen.
+            - Added dynamic model name display on both the console screen and the web UI.
+            - Retained full support for **Q1_0 (1-bit)**, **Q2_0 (2-bit)**, and **Q4_0** with **VMX128 SIMD** acceleration and **512-token context**.
+
+            ---
+
+            ### Русский
+            Третья альфа-сборка **QwenBox360_patchQ1**:
+            - Добавлен автопоиск **2B-модели** (`game:\bonsai-2b-q1_0.gguf`) с каскадным фолбэком на `bonsai-1.7b-q1_0.gguf` и `qwen3-0.6b-q4_0.gguf`.
+            - Добавлен встроенный **русский шрифт 8×8** и декодер **UTF-8** для вывода кириллицы на экран Xbox 360.
+            - Динамическое отображение имени загруженной модели на экране приставки и в веб-интерфейсе.
+            - Сохранена полная поддержка **Q1_0 (1-bit)**, **Q2_0 (2-bit)** и **Q4_0** с ускорением **VMX128 SIMD** и контекстом **512 токенов**.
           files: |
             build/*.xex

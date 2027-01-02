@@ -18,8 +18,8 @@ typedef enum {
     GGUF_TYPE_Q8_0 = 8,
     GGUF_TYPE_Q2_0 = 10,
     GGUF_TYPE_Q1_0 = 41,
+    GGUF_TYPE_Q1_0_G128 = 143,
 } gguf_tensor_type;
-
 
 typedef struct {
     char name[GGUF_MAX_NAME];

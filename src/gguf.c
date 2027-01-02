@@ -207,7 +207,21 @@ static uint64_t tensor_n_bytes(const gguf_tensor *t) {
     return 0;
 }
 
+static int load_tensor_data(reader *r, gguf_tensor *t) {
+    uint64_t n_bytes = tensor_n_bytes(t);
+    if (n_bytes == 0) {
+        fprintf(stderr, "gguf: unsupported tensor type %u for %s\n", t->type, t->name);
+        return -1;
+    }
+    uint8_t *buf = (uint8_t *)malloc((size_t)n_bytes);
+    if (!buf) {
+        fprintf(stderr, "gguf: OOM allocating %llu bytes for %s\n",
+                (unsigned long long)n_bytes, t->name);
+        return -1;
+    }
+
     rd_raw(r, buf, (size_t)n_bytes);
+    
     if (r->error) { free(buf); return -1; }
 
 #ifdef XLM_BIG_ENDIAN

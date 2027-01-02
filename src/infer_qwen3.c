@@ -205,15 +205,15 @@ void qwen3_forward(const qwen3_model *m, qwen3_kv_cache *c, int32_t token_id, in
         (m->is_q1 ? matmul_q1_0_mt : (m->is_q2 ? matmul_q2_0_mt : matmul_q4_0_mt))(V, l->attn_v, normed, n_embd, kvdim);
 
 
-        for (int h = 0; h < n_head; h++) {
+                for (int h = 0; h < n_head; h++) {
             float *qh = Q + (size_t)h * dh;
-            rmsnorm(qh, qh, l->attn_q_norm, dh, m->rms_norm_eps);
+            if (l->attn_q_norm) rmsnorm(qh, qh, l->attn_q_norm, dh, m->rms_norm_eps);
             rope_neox(qh, dh, pos, m->rope_freq_base);
             elemwise_scale(qh, qh, m->attn_scale, dh);
         }
         for (int h = 0; h < n_head_kv; h++) {
             float *kh = K + (size_t)h * dh;
-            rmsnorm(kh, kh, l->attn_k_norm, dh, m->rms_norm_eps);
+            if (l->attn_k_norm) rmsnorm(kh, kh, l->attn_k_norm, dh, m->rms_norm_eps);
             rope_neox(kh, dh, pos, m->rope_freq_base);
         }
 

@@ -113,5 +113,6 @@ int qwen3_from_gguf(qwen3_model *m, gguf_model *gg) {
 }
 
     gguf_free(&m->gguf);
+   void qwen3_free(qwen3_model *m) {
     memset(m, 0, sizeof(*m));
 }

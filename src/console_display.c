@@ -44,11 +44,60 @@ static void clear_screen(volatile uint32_t *buf, uint32_t width, uint32_t height
     for (uint32_t i = 0; i < n; i++) buf[i] = stored;
 }
 
-static void draw_glyph(volatile uint32_t *buf, uint32_t width, uint32_t height, uint32_t x0, uint32_t y0,
-                        unsigned char ch, uint32_t fg, uint32_t bg) {
-    if (ch >= 128) ch = '?';
+static const unsigned char *get_glyph_bitmap(uint16_t code) {
+    if (code < 128) {
+        return font8x8_basic[code];
+    }
+    if (code >= 128 && code < 128 + 66) {
+        return font8x8_cyrillic[code - 128];
+    }
+    return font8x8_basic['?'];
+}
+
+static uint16_t decode_utf8_next(const unsigned char **pp) {
+    const unsigned char *p = *pp;
+    unsigned char b0 = p[0];
+    if (b0 < 0x80) {
+        *pp = p + 1;
+        return b0;
+    }
+    /* 2-байтовый UTF-8 (Кириллица D0/D1) */
+    if ((b0 & 0xE0) == 0xC0 && (p[1] & 0xC0) == 0x80) {
+        uint16_t cp = ((uint16_t)(b0 & 0x1F) << 6) | (uint16_t)(p[1] & 0x3F);
+        *pp = p + 2;
+        if (cp >= 0x0410 && cp <= 0x044F) return (uint16_t)(128 + (cp - 0x0410)); // А..Я, а..я
+        if (cp == 0x0401) return 128 + 64; // Ё
+        if (cp == 0x0451) return 128 + 65; // ё
+        if (cp == 0x00AB || cp == 0x00BB) return '"'; // « »
+        return '?';
+    }
+    /* 3-байтовый UTF-8 (тире —/–, кавычки “”, многоточие …) */
+    if ((b0 & 0xF0) == 0xE0 && (p[1] & 0xC0) == 0x80 && (p[2] & 0xC0) == 0x80) {
+        uint16_t cp = ((uint16_t)(b0 & 0x0F) << 12)
+                    | ((uint16_t)(p[1] & 0x3F) << 6)
+                    | (uint16_t)(p[2] & 0x3F);
+        *pp = p + 3;
+        if (cp == 0x2013 || cp == 0x2014) return '-';  // – —
+        if (cp == 0x201C || cp == 0x201D || cp == 0x201E) return '"';
+        if (cp == 0x2018 || cp == 0x2019) return '\'';
+        if (cp == 0x2026) return '.';  // …
+        return '?';
+    }
+    /* 4-байтовый UTF-8 (эмодзи и прочее) */
+    if ((b0 & 0xF8) == 0xF0 && p[1] && p[2] && p[3]) {
+        *pp = p + 4;
+        return '?';
+    }
+    *pp = p + 1;
+    return '?';
+}
+
+static void draw_glyph(volatile uint32_t *buf, uint32_t width, uint32_t height,
+                       uint32_t x0, uint32_t y0, uint16_t code,
+                       uint32_t fg, uint32_t bg) {
+    const unsigned char *glyph = get_glyph_bitmap(code);
     for (int row = 0; row < 8; row++) {
-        unsigned char bits = font8x8_basic[ch][row];
+        unsigned char bits = glyph[row];
         for (int col = 0; col < 8; col++) {
             uint32_t color = (bits >> col) & 1 ? fg : bg;
             for (int sy = 0; sy < g_scale; sy++) {
@@ -64,22 +113,24 @@ static void draw_glyph(volatile uint32_t *buf, uint32_t width, uint32_t height, 
     }
 }
 
-/* Draws str starting at (x0, y0), wrapping at max_cols characters and honoring '\n', stopping once it would run
- * past the bottom of the screen. Returns the y just past the last line drawn. */
-static uint32_t draw_wrapped(volatile uint32_t *buf, uint32_t width, uint32_t height, uint32_t x0, uint32_t y0,
-                              uint32_t max_cols, const char *str, uint32_t fg, uint32_t bg) {
-    uint32_t x = x0, y = y0;
+static uint32_t draw_wrapped(volatile uint32_t *buf, uint32_t width, uint32_t height,
+                             uint32_t x0, uint32_t y0, uint32_t max_cols,
+                             const char *str, uint32_t fg, uint32_t bg) {
+    uint32_t x = x0;
+    uint32_t y = y0;
     uint32_t col = 0;
-    for (const unsigned char *p = (const unsigned char *)str; *p; p++) {
-        if (y0 + GLYPH_H > height && y >= height) break;
-        if (*p == '\n' || col >= max_cols) {
+    const unsigned char *p = (const unsigned char *)str;
+    while (*p) {
+        if (y + GLYPH_H > height && y >= height) break;
+        uint16_t code = decode_utf8_next(&p);
+        if (code == '\n' || col >= max_cols) {
             y += GLYPH_H;
             x = x0;
             col = 0;
-            if (*p == '\n') continue;
+            if (code == '\n') continue;
         }
         if (y + GLYPH_H > height) break;
-        draw_glyph(buf, width, height, x, y, *p, fg, bg);
+        draw_glyph(buf, width, height, x, y, code, fg, bg);
         x += GLYPH_W;
         col++;
     }

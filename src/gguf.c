@@ -196,7 +196,7 @@ static uint64_t tensor_n_bytes(const gguf_tensor *t) {
         uint64_t n_blocks = t->n_elements / Q4_0_BLOCK_ELEMS;
         return n_blocks * Q4_0_BLOCK_BYTES;
     }
-    if (t->type == GGUF_TYPE_Q1_0) {
+    if (t->type == GGUF_TYPE_Q1_0 || t->type == GGUF_TYPE_Q1_0_G128) {
         uint64_t n_blocks = t->n_elements / Q1_0_BLOCK_ELEMS;
         return n_blocks * Q1_0_BLOCK_BYTES;
     }
@@ -239,7 +239,7 @@ static int load_tensor_data(reader *r, gguf_tensor *t) {
             memcpy(block, &scale, 2);
             /* the 32 int8 values after the scale need no byte-order fix */
         }
-    } else if (t->type == GGUF_TYPE_Q4_0 || t->type == GGUF_TYPE_Q1_0) {
+        } else if (t->type == GGUF_TYPE_Q4_0 || t->type == GGUF_TYPE_Q1_0 || t->type == GGUF_TYPE_Q1_0_G128) {
         uint64_t n_blocks = n_bytes / 18;
         for (uint64_t b = 0; b < n_blocks; b++) {
             uint8_t *block = buf + b * 18;
